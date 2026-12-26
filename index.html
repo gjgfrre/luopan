@@ -4,735 +4,207 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12100e">
-<title>三才罗盘 · 梅花易数</title>
+<title>撞散 v10 · 火柴人</title>
 <style>
-  :root{
-    --bg:#12100e; --card:#191613; --line:#3a3125; --gold:#c9a227; --gold-dim:#7d6a2e;
-    --txt:#e8dcc0; --muted:#9a8d72; --red:#d64545; --cyan:#5fa8a0;
-    --good:#e0b73c; --flat:#6f6752; --bad:#c0563a;
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+  html,body{margin:0;height:100%;overflow:hidden;background:#12100e;
+    font-family:"Songti SC","STSong","SimSun",serif;color:#efe3cd;touch-action:none;overscroll-behavior:none}
+  #stage{display:block;width:100%;height:100%}
+  #hud{position:fixed;inset:0;pointer-events:none;font-size:13px}
+  #hud .tl{position:absolute;left:16px;top:10px;text-shadow:0 1px 3px #000}
+  #hud .tl b{color:#f2c14e;font-weight:400;letter-spacing:.1em}
+  #hud .tl .ver{display:inline-block;margin-left:8px;padding:1px 6px;border:1px solid #7d6a2e;border-radius:8px;
+    color:#c9a227;font-size:10px;letter-spacing:.06em;vertical-align:2px}
+  #hud .tl small{display:block;color:#c3b494;font-size:11px;margin-top:3px}
+  #hud .btns{position:absolute;right:14px;top:10px;display:flex;gap:8px;pointer-events:auto}
+  #hud button{background:rgba(20,15,10,.66);border:1px solid #5a4a30;color:#e0cf9f;border-radius:18px;
+    padding:6px 12px;font-family:inherit;font-size:12px;letter-spacing:.08em}
+  #hud button:active{background:rgba(201,162,39,.2)}
+  #hud .strip{position:absolute;left:50%;transform:translateX(-50%);bottom:14px;display:flex;align-items:center;gap:8px;color:#c3b494;font-size:11px}
+  #hud .strip i{display:block;width:90px;height:7px;border:1px solid #5a4a30;border-radius:4px;overflow:hidden;background:rgba(0,0,0,.45)}
+  #hud .strip i em{display:block;height:100%;width:0;background:linear-gradient(90deg,#8a5a2b,#d99b45)}
+  #hud .strip i.dmg em{background:linear-gradient(90deg,#a33,#e65454)}
+  #hud .strip b{color:#f2c14e;font-weight:400}
+  #hud .stuck{position:absolute;left:50%;transform:translateX(-50%);bottom:46px;color:#ff7a5c;font-size:13px;
+    letter-spacing:.1em;text-shadow:0 1px 4px #000;display:none;animation:pulse .7s infinite}
+  @keyframes pulse{0%,100%{opacity:.55}50%{opacity:1}}
+
+  #joy{position:fixed;left:5vw;bottom:7vh;width:150px;height:150px;border-radius:50%;
+        background:radial-gradient(circle at 50% 50%, rgba(255,255,255,.07), rgba(255,255,255,.02) 60%, transparent 70%);
+        border:1px solid rgba(230,210,170,.18);touch-action:none}
+  #joy .knob{position:absolute;left:50%;top:50%;width:62px;height:62px;margin:-31px 0 0 -31px;border-radius:50%;
+        background:radial-gradient(circle at 35% 30%, #f0dfb8, #b99a5e 70%, #7a6238);
+        border:1px solid rgba(0,0,0,.35);box-shadow:0 4px 10px rgba(0,0,0,.5)}
+  #joyArc{position:absolute;left:5px;top:5px;width:140px;height:70px;border-radius:140px 140px 0 0;
+        background:rgba(242,193,78,.10);border:1px solid rgba(242,193,78,.30);border-bottom:none;
+        transform-origin:70px 70px;pointer-events:none}
+  #joyLbl{position:fixed;left:5vw;bottom:calc(7vh + 158px);color:#9d8a66;font-size:11px;letter-spacing:.16em}
+
+  #joyArc{display:none}
+
+  #lever{position:fixed;right:11vw;bottom:7vh;width:86px;height:280px;border-radius:43px;
+        background:linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02));
+        border:1px solid rgba(230,210,170,.18);touch-action:none}
+  #lever .mid{position:absolute;left:8px;right:8px;top:50%;height:1px;background:rgba(230,210,170,.3)}
+  #lever .midlbl{position:absolute;right:96px;top:50%;transform:translateY(-50%);color:#c8a86a;font-size:11px;white-space:nowrap}
+  #lever .knob{position:absolute;left:50%;top:50%;width:74px;height:74px;margin:-37px 0 0 -37px;border-radius:50%;
+        background:radial-gradient(circle at 35% 30%, #f2d7a6, #a9824a 70%, #6d5127);
+        border:1px solid rgba(0,0,0,.35);box-shadow:0 5px 12px rgba(0,0,0,.55);
+        display:flex;align-items:center;justify-content:center;color:#3a2a14;font-size:12px;letter-spacing:.1em}
+  #lever .hi,#lever .lo{position:absolute;left:0;right:0;text-align:center;color:#9d8a66;font-size:10px;letter-spacing:.12em}
+  #lever .hi{top:-18px} #lever .lo{bottom:-18px}
+
+  /* 装备栏：右手侧竖排，钱不够半透明发灰，下面显示能买几个 */
+  #gear{position:fixed;right:6px;bottom:11vh;display:flex;flex-direction:column-reverse;gap:14px;pointer-events:none;z-index:5}
+  #gear .slot{position:relative;width:52px;height:52px;border-radius:12px;border:1px solid #5a4a30;
+    background:rgba(20,15,10,.66);display:none;align-items:center;justify-content:center;
+    pointer-events:auto;box-shadow:0 2px 8px rgba(0,0,0,.45)}
+  #gear .slot svg{width:30px;height:30px;display:block}
+  #gear .slot .cnt{position:absolute;left:0;right:0;bottom:-14px;text-align:center;font-size:11px;
+    color:#f2c14e;letter-spacing:.04em;text-shadow:0 1px 3px #000}
+  /* 矮屏（手机横屏开浏览器栏）：5 格竖排不能跑到屏幕外面去 */
+  @media (max-height: 430px){
+    #gear{gap:10px;bottom:6vh}
+    #gear .slot{width:46px;height:46px;border-radius:10px}
+    #gear .slot svg{width:26px;height:26px}
+    #gear .slot .cnt{bottom:-13px;font-size:10px}
   }
-  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{overscroll-behavior:none}
-  body{
-    margin:0;background:var(--bg);color:var(--txt);
-    font-family:"Songti SC","STSong","SimSun","Noto Serif SC",serif;
-    -webkit-font-smoothing:antialiased;
-    -webkit-user-select:none;user-select:none;
-    padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
-  }
-  .wrap{max-width:480px;margin:0 auto;padding:10px 12px 36px}
-  h1{font-size:18px;letter-spacing:.32em;font-weight:400;color:var(--gold);
-     text-align:center;margin:6px 0 2px;text-indent:.32em}
-  .sub{text-align:center;font-size:11px;color:var(--muted);letter-spacing:.18em;margin-bottom:10px}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px 13px;margin-bottom:9px}
-  .card h2{font-size:12px;font-weight:400;color:var(--gold-dim);letter-spacing:.22em;
-           margin:0 0 8px;display:flex;justify-content:space-between;align-items:center}
-  .card h2 span{color:var(--muted);letter-spacing:0;font-size:11px}
-  .canvas-box{position:relative;margin:0 auto 4px;width:100%;max-width:420px}
-  canvas{display:block;width:100%;touch-action:none;border-radius:50%}
-  .hint{text-align:center;font-size:11px;color:var(--muted);margin:6px 0 0;letter-spacing:.06em}
 
-  .row{display:flex;gap:10px;font-size:13px;line-height:1.85}
-  .row .k{color:var(--muted);flex:0 0 50px;font-size:12px;letter-spacing:.1em}
-  .row .v{flex:1;word-break:break-all;font-size:12.5px}
+  #start,#portrait,#result{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:12px;text-align:center;padding:18px}
+  #start{background:radial-gradient(circle at 50% 40%, #2a1d12, #110b07 70%)}
+  #start h1{font-size:30px;letter-spacing:.3em;margin:0;color:#f2c14e;font-weight:400;text-indent:.3em}
+  #start p{margin:0;color:#b7a382;font-size:13px;line-height:1.85;max-width:560px}
+  #start button{margin-top:6px;background:#f2c14e;border:0;color:#20160c;border-radius:26px;padding:13px 34px;
+    font-family:inherit;font-size:15px;letter-spacing:.2em}
+  #portrait{background:#110b07;display:none;align-items:center;justify-content:center;z-index:50}
+  @media (orientation: portrait){ #portrait{display:flex} }
+  #portrait .ph{width:74px;height:120px;border:2px solid #c8a86a;border-radius:10px;animation:rot 1.6s ease-in-out infinite}
+  @keyframes rot{0%,40%{transform:rotate(0)}70%,100%{transform:rotate(-90deg)}}
+  #portrait button{margin-top:6px;background:#f2c14e;border:0;color:#20160c;border-radius:24px;padding:11px 28px;
+    font-family:inherit;font-size:14px;letter-spacing:.16em}
 
-  .hex-wrap{display:flex;gap:15px;align-items:center}
-  .hex{display:flex;flex-direction:column;gap:5px;width:52px;flex:0 0 52px}
-  .hex .ln{display:flex;gap:6px;height:6px}
-  .hex .bar{flex:1;background:var(--txt);border-radius:1px}
-  .hex .dong .bar{background:var(--red);box-shadow:0 0 6px rgba(214,69,69,.6)}
-  .hex-meta{flex:1;min-width:0}
-  .hex-name{font-size:16px;letter-spacing:.1em}
-  .hex-name b{color:var(--gold);font-weight:400;font-size:18px}
-  .hex-phrase{font-size:12px;color:var(--muted);margin-top:4px;line-height:1.6}
-
-  .tri{display:flex;gap:8px;margin-top:10px}
-  .tri .box{flex:1;border:1px solid var(--line);border-radius:8px;padding:7px 5px;text-align:center;background:#14110f}
-  .tri .box .t{font-size:10px;color:var(--muted);letter-spacing:.16em}
-  .tri .box .n{font-size:14px;color:var(--gold);margin-top:2px}
-  .tri .box .p{font-size:10px;color:var(--muted);margin-top:2px;line-height:1.4}
-
-  .dirs{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-  .di{display:flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:8px;
-      padding:6px 8px;background:#14110f;font-size:12px}
-  .di.best{border-color:var(--gold);box-shadow:0 0 10px rgba(201,162,39,.18)}
-  .di .dot{width:7px;height:7px;border-radius:50%;flex:0 0 7px}
-  .di .d{color:var(--txt);flex:1}
-  .di .h{color:var(--muted);font-size:11px}
-  .di .g{font-size:11px;letter-spacing:.1em}
-
-  .verdict{font-size:13px;line-height:1.85}
-  .verdict .tag{display:inline-block;font-size:11px;padding:1px 9px;border:1px solid var(--gold-dim);
-    border-radius:20px;color:var(--gold);margin-right:6px;letter-spacing:.12em}
-  .verdict .tag.daji{border-color:#e0b73c;color:#f2cf5e;box-shadow:0 0 12px rgba(201,162,39,.25)}
-  .verdict .tag.xiong{border-color:var(--red);color:var(--red)}
-  .verdict p{margin:6px 0 0;font-size:12.5px;line-height:1.8}
-
-  label.f{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted);margin:10px 0 0}
-  input[type=date],select{background:#14110f;border:1px solid var(--line);color:var(--txt);
-    border-radius:8px;padding:7px 8px;font-family:inherit;font-size:13px;outline:none}
-  input[type=range]{width:100%;accent-color:var(--gold);margin-top:8px;height:22px}
-  button{background:transparent;border:1px solid var(--gold-dim);color:var(--gold);border-radius:20px;
-    padding:8px 15px;font-family:inherit;font-size:12px;letter-spacing:.14em;cursor:pointer}
-  button:active{background:rgba(201,162,39,.12)}
-  button.on{background:rgba(201,162,39,.16);border-color:var(--gold)}
-  .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:11px}
-  .foot{font-size:11px;color:#5e5647;text-align:center;line-height:1.8;margin-top:4px}
+  #result{background:rgba(10,8,6,.86);display:none;z-index:40}
+  #result .card2{background:#1b1611;border:1px solid #4a3d2a;border-radius:16px;padding:20px 26px;min-width:280px;max-width:420px}
+  #result h2{margin:0 0 6px;font-weight:400;font-size:15px;letter-spacing:.24em;color:#c9a227}
+  #result .grade{font-size:64px;line-height:1;color:#f2c14e;margin:6px 0 2px;font-family:Georgia,serif}
+  #result .gl{font-size:12px;color:#b7a382;letter-spacing:.2em;margin-bottom:12px}
+  #result .rows{font-size:13px;color:#e8dcc0;line-height:2;text-align:left}
+  #result .rows span{color:#c3b494}
+  #result .bts{display:flex;gap:10px;justify-content:center;margin-top:14px}
+  #result button{background:transparent;border:1px solid #7d6a2e;color:#c9a227;border-radius:20px;padding:9px 20px;
+    font-family:inherit;font-size:13px;letter-spacing:.1em}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <h1>三才罗盘</h1>
-  <div class="sub">天时 · 地利 · 人和 —— 梅花易数</div>
+<canvas id="stage"></canvas>
 
-  <div class="card" style="padding:8px 8px 11px">
-    <div class="canvas-box"><canvas id="cv"></canvas></div>
-    <div class="hint" id="hint">拖动改方位 · 红针指最吉方<br>外环色弧：亮金吉 / 暗灰平 / 红褐凶 · 卦名是该方所成之卦</div>
+<div id="hud">
+  <div class="tl"><b id="lvName">第 1 关</b><span class="ver">v10</span><small id="lvHint"></small></div>
+  <div class="btns">
+    <button id="btnRetry">重来</button>
+    <button id="btnNext">下一关</button>
+    <button id="btnSound">音·开</button>
   </div>
-
-  <div class="card">
-    <h2>八方吉凶 <span id="bestLbl"></span></h2>
-    <div class="dirs" id="dirs"></div>
+  <div class="strip">
+    <span>金币</span><b id="coinTxt">0</b>
+    <span>剩余</span><b id="smLeft">0</b>
+    <span>生育者</span><b id="brLeft">0</b>
+    <span>战损</span><i class="dmg"><em id="dmgBar"></em></i><span id="dmgTxt">0%</span>
+    <span id="timeTxt">0s</span>
   </div>
+  <div class="stuck" id="stuckMsg">陷住了</div>
+</div>
 
-  <div class="card">
-    <h2>三才数 <span id="clock"></span></h2>
-    <div class="row"><div class="k">天时</div><div class="v" id="tTian"></div></div>
-    <div class="row"><div class="k">地利</div><div class="v" id="tDi"></div></div>
-    <div class="row"><div class="k">位置</div><div class="v" id="tPos"></div></div>
-    <div class="row"><div class="k">人和</div><div class="v" id="tRen"></div></div>
+<div id="joyLbl">方向</div>
+<div id="joy"><div id="joyArc"></div><div class="knob" id="joyKnob"></div></div>
+
+<div id="lever">
+  <div class="hi">油门</div>
+  <div class="mid"></div><div class="midlbl">空挡</div>
+  <div class="lo">倒车</div>
+  <div class="knob" id="levKnob">空</div>
+</div>
+
+<div id="gear">
+  <div class="slot" id="g0">
+    <svg viewBox="0 0 24 24"><path d="M12 2 L16 8 L16 15 L12 18 L8 15 L8 8 Z" fill="#ded6c2" stroke="#8a8272" stroke-width="1.2"/><path d="M12 18 L12 23" stroke="#f2a13a" stroke-width="2.4" stroke-linecap="round"/></svg>
+    <span class="cnt" id="gcnt0">0</span>
   </div>
-
-  <div class="card">
-    <h2>本卦 <span id="benMeta"></span></h2>
-    <div class="hex-wrap">
-      <div id="benHex"></div>
-      <div class="hex-meta">
-        <div class="hex-name" id="benName"></div>
-        <div class="hex-phrase" id="benPhrase"></div>
-      </div>
-    </div>
-    <div class="tri" id="biandong"></div>
+  <div class="slot" id="g1">
+    <svg viewBox="0 0 24 24"><circle cx="11" cy="15" r="6.5" fill="#4c4c4c" stroke="#8a8272" stroke-width="1.2"/><path d="M14 8 q3 -4 6 -2" fill="none" stroke="#c8a86a" stroke-width="2" stroke-linecap="round"/></svg>
+    <span class="cnt" id="gcnt1">0</span>
   </div>
-
-  <div class="card">
-    <h2>体用断 <span id="tiyongMeta"></span></h2>
-    <div class="verdict" id="verdict"></div>
+  <div class="slot" id="g2">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="3" fill="#e6dcc4"/><path d="M12 8 L12 16 M12 10 L7 14 M12 10 L17 13 M12 16 L9 22 M12 16 L15 22" fill="none" stroke="#e6dcc4" stroke-width="2" stroke-linecap="round"/></svg>
+    <span class="cnt" id="gcnt2">0</span>
   </div>
-
-  <div class="card">
-    <h2>设定 <span>人和 / 地利</span></h2>
-    <label class="f"><span>生辰</span><span id="birthLbl"></span></label>
-    <div style="display:flex;gap:8px;margin-top:6px">
-      <input type="date" id="birth" style="flex:1">
-      <select id="birthHour"></select>
-    </div>
-    <label class="f"><span>地利方位</span><span id="bearingLbl">0°</span></label>
-    <input type="range" id="bearing" min="0" max="359" value="0">
-    <div class="btns">
-      <button id="btnGeo">开定位</button>
-      <button id="btnCompass">开设备罗盘</button>
-      <button id="btnNow">此刻</button>
-    </div>
+  <div class="slot" id="g3">
+    <svg viewBox="0 0 24 24"><circle cx="10" cy="5" r="3" fill="#e6dcc4"/><path d="M10 8 L10 16 M10 10 L6 14 M10 10 L14 13 M10 16 L7 22 M10 16 L13 22" fill="none" stroke="#e6dcc4" stroke-width="2" stroke-linecap="round"/><path d="M19 11 L19 20" stroke="#f2a13a" stroke-width="3" stroke-linecap="round"/></svg>
+    <span class="cnt" id="gcnt3">0</span>
   </div>
-
-  <div class="foot">
-    卦为象，非命定。<br>
-    公历月日代农历月日，取气机大势，不必较真。
+  <div class="slot" id="g4">
+    <svg viewBox="0 0 24 24"><circle cx="10" cy="5" r="3" fill="#e6dcc4"/><path d="M10 8 L10 16 M10 10 L6 14 M10 10 L14 13 M10 16 L7 22 M10 16 L13 22" fill="none" stroke="#e6dcc4" stroke-width="2" stroke-linecap="round"/><circle cx="18" cy="17" r="4.2" fill="#4c4c4c" stroke="#8a8272" stroke-width="1.2"/></svg>
+    <span class="cnt" id="gcnt4">0</span>
   </div>
 </div>
 
-<script>
-/* ================= 数据 ================= */
-const RAD = Math.PI / 180;
-const STEM = '甲乙丙丁戊己庚辛壬癸';
-const BRANCH = '子丑寅卯辰巳午未申酉戌亥';
+<div id="start">
+  <h1>撞 散</h1>
+  <p>红色卡丁车冲进村子，把火柴人全部撞散架。<br>
+     光手的是「生育者」：跑得灵活，每 7 秒生一个攻击者（没有上限，越生越多），隔十几秒尿一个深色滑坑，隔二三十秒去砌一座房子。<br>
+     房子不限量：所有人（生育者、攻击者）有房就住，房里站 1 个就能扔石头；住一阵房子会变城堡，更抗撞。<br>
+     攻击者不会生，只会砌房、住房、扔石头；没房时就在外面跑，或蹲坡顶（坡顶只站两个）。<br>
+     生育者没房时也会钻雪人/小箱子，快生了会自己钻出来；雪人/盒子撞碎也能把人放出来。<br>
+     撞得越快拆房拆城越狠；撞篱笆／铁栅会反弹；小山坡能开上去，爬坡掉速。<br>
+     评分看战损 + 用时；战损到 100% 车就报废；被围住前后都动不了、还在挨打 6 秒 → 四面楚歌，判负。<br>
+     左摇杆 360° 给方向和基础速度（不踩油门也会慢慢走）· 右拉杆：上油门（主推力）／中空挡／下倒车<br>
+     撞散火柴人 +1 金币、拆房 +2、拆城堡 +3、撞碎一个障碍物 +1。点右边装备栏买「火箭炮」：右手拉杆变 360° 方向，松手发射；再点一次格子取消。<br>
+     第 4 关起多一个「炸弹」：点格子出现抛物线，右手往哪拖就往哪扔、拖得越远扔得越远（最远 400），松手投出，能跨过障碍，威力跟火箭炮一样。<br>
+     第 7 关起「士兵」（2 金币，3 格血）：点一下就从车上下来，追最近的火柴人，撞上同归于尽（能进城堡扯人）。<br>
+     第 9 关起「火箭兵」、第 11 关起「炸弹兵」（各 8 金币，5 格血）：下车后自己找最近的火柴人或城堡开火（火箭兵 8 秒一发、炸弹兵 10 秒一发），被追会往反方向跑；火柴人撞上它会拼命，兵掉 2 格血。</p>
+  <button id="btnStart">开 始</button>
+</div>
 
-// 八卦：顺序 = 先天数 1..8（乾1兑2离3震4巽5坎6艮7坤8）
-const TRI = [
-  {n:'乾', sym:'☰', bits:[1,1,1], wx:'金', dir:'西北', deg:315},
-  {n:'兑', sym:'☱', bits:[1,1,0], wx:'金', dir:'西',   deg:270},
-  {n:'离', sym:'☲', bits:[1,0,1], wx:'火', dir:'南',   deg:180},
-  {n:'震', sym:'☳', bits:[1,0,0], wx:'木', dir:'东',   deg:90},
-  {n:'巽', sym:'☴', bits:[0,1,1], wx:'木', dir:'东南', deg:135},
-  {n:'坎', sym:'☵', bits:[0,1,0], wx:'水', dir:'北',   deg:0},
-  {n:'艮', sym:'☶', bits:[0,0,1], wx:'土', dir:'东北', deg:45},
-  {n:'坤', sym:'☷', bits:[0,0,0], wx:'土', dir:'西南', deg:225},
-];
+<div id="result">
+  <div class="card2">
+    <h2 id="rTitle">清场完成</h2>
+    <div class="grade" id="rGrade">S</div>
+    <div class="gl" id="rGl">毫发无伤</div>
+    <div class="rows">
+      <div><span>战损度</span>　<b id="rDmg">0%</b></div>
+      <div><span>用时</span>　<b id="rTime">0s</b></div>
+      <div><span>撞散火柴人</span>　<b id="rKill">0</b></div>
+    </div>
+    <div class="bts">
+      <button id="rRetry">再来一次</button>
+      <button id="rNext">下一关</button>
+    </div>
+  </div>
+</div>
 
-// 六十四卦：行=上卦(先天序), 列=下卦(先天序)，值=文王卦序
-const HEX_GRID = [
-  [1,10,13,25,44,6,33,12],
-  [43,58,49,17,28,47,31,45],
-  [14,38,30,21,50,64,56,35],
-  [34,54,55,51,32,40,62,16],
-  [9,61,37,42,57,59,53,20],
-  [5,60,63,3,48,29,39,8],
-  [26,41,22,27,18,4,52,23],
-  [11,19,36,24,46,7,15,2],
-];
+<div id="portrait">
+  <div class="ph"></div>
+  <div>把手机横过来</div>
+  <div style="font-size:11px;color:#8d7c5c;max-width:260px;line-height:1.7">开了「方向锁定」也没事，点下面按钮<br>它会自己全屏并转成横屏</div>
+  <button id="btnStart2">开始（自动横屏）</button>
+  <div id="rotTip" style="font-size:11px;color:#c98a4a;max-width:250px;line-height:1.7"></div>
+</div>
 
-const HEX_NAME = ['乾','坤','屯','蒙','需','讼','师','比','小畜','履','泰','否','同人','大有','谦','豫','随','蛊','临','观','噬嗑','贲','剥','复','无妄','大畜','颐','大过','坎','离','咸','恒','遁','大壮','晋','明夷','家人','睽','蹇','解','损','益','夬','姤','萃','升','困','井','革','鼎','震','艮','渐','归妹','丰','旅','巽','兑','涣','节','中孚','小过','既济','未济'];
-
-const HEX_PHRASE = [
-'天行健，自强不息','地势坤，厚德载物','云雷屯，始生多难','山下出泉，启蒙求师',
-'云上于天，待时而动','天水违行，争讼宜止','地中有水，行险而顺','水在地上，亲附众和',
-'风行天上，密云不雨','天下有泽，履危如夷','天地交泰，小往大来','天地不交，闭塞不通',
-'天与火同，同人于野','火在天上，丰盛大有','地中有山，谦以自牧','雷出地奋，和乐预备',
-'泽中有雷，随时而动','山下有风，整治积弊','地泽相临，阳长亲民','风行地上，观民设教',
-'雷电噬嗑，去梗除害','山下有火，文饰有节','山附于地，剥落防倾','雷在地中，一阳来复',
-'天下雷行，不妄而得','天在山中，畜德待用','山下有雷，慎言养正','泽灭木，栋桡过甚',
-'水洊至，习坎行险','明两作，附丽光明','山上有泽，感而遂通','雷风相与，恒久不易',
-'天下有山，退避藏锋','雷在天上，壮而守正','明出地上，进而光明','明入地中，伤不失正',
-'风自火出，齐家治内','上火下泽，异中求同','山上有水，险阻难行','雷雨作，解难缓释',
-'山下有泽，损下益上','风雷相益，损上益下','泽上于天，决断去恶','天下有风，遇合慎处',
-'泽上于地，聚会聚众','地中生木，积小成高','泽无水，困顿守志','木上有水，养民不穷',
-'泽中有火，变革顺时','木上有火，鼎新养贤','雷动惊惧，恐惧修省','兼山而止，静定知止',
-'山上有木，渐进有序','泽上有雷，婚嫁守分','雷电皆至，丰盛防亏','山上有火，羁旅守柔',
-'随风巽入，顺时申命','丽泽相悦，和悦守信','风行水上，涣散重聚','泽上有水，节制有度',
-'泽上有风，诚信中孚','山上有雷，小事过越','水在火上，功成防乱','火在水上，未成待续',
-];
-
-const SHENG = {木:'火',火:'土',土:'金',金:'水',水:'木'};
-const KE    = {木:'土',土:'水',水:'火',火:'金',金:'木'};
-
-// 方位(0°=北,顺时针) → 八卦 index  [坎,艮,震,巽,离,坤,兑,乾]
-const DIR_ORDER = [5,6,3,4,2,7,1,0];
-const GRADE_COLOR = {'大吉':'#f2cf5e','吉':'#e0b73c','平':'#8a8168','耗':'#c0864a','凶':'#d64545'};
-
-/* ================= 基础算法 ================= */
-function jdn(y,m,d){
-  const a = Math.floor((14-m)/12);
-  const y2 = y+4800-a, m2 = m+12*a-3;
-  return d + Math.floor((153*m2+2)/5) + 365*y2 + Math.floor(y2/4) - Math.floor(y2/100) + Math.floor(y2/400) - 32045;
-}
-function dayGanzhi(dt){
-  let j = jdn(dt.getFullYear(), dt.getMonth()+1, dt.getDate());
-  if (dt.getHours() >= 23) j += 1;
-  const idx = ((j + 49) % 60 + 60) % 60;
-  return { idx, name: STEM[idx%10] + BRANCH[idx%12] };
-}
-function yearBranchNum(dt){
-  let y = dt.getFullYear();
-  const m = dt.getMonth()+1, d = dt.getDate();
-  if (m < 2 || (m === 2 && d < 4)) y -= 1;
-  return ((y - 4) % 12 + 12) % 12 + 1;
-}
-function hourBranchNum(h){ return Math.floor((h + 1) / 2) % 12 + 1; }
-function mod8(n){ n = n % 8; return n === 0 ? 8 : n; }
-function mod6(n){ n = n % 6; return n === 0 ? 6 : n; }
-
-function findTRI(bits){
-  for (let i=0;i<8;i++){
-    if (TRI[i].bits[0]===bits[0] && TRI[i].bits[1]===bits[1] && TRI[i].bits[2]===bits[2]) return i;
-  }
-  return 0;
-}
-function hexOf(upperIdx, lowerIdx){
-  const num = HEX_GRID[upperIdx][lowerIdx];
-  const lines = [...TRI[lowerIdx].bits, ...TRI[upperIdx].bits];
-  return { num, name: HEX_NAME[num-1], phrase: HEX_PHRASE[num-1], lines };
-}
-function mutual(hex){
-  const l = hex.lines;
-  return hexOf(findTRI([l[2],l[3],l[4]]), findTRI([l[1],l[2],l[3]]));
-}
-function changed(hex, dong){
-  const l = hex.lines.slice();
-  l[dong-1] = l[dong-1] ? 0 : 1;
-  return hexOf(findTRI([l[3],l[4],l[5]]), findTRI([l[0],l[1],l[2]]));
-}
-function relation(tiWx, yongWx){
-  if (tiWx === yongWx)        return {label:'比和', score:1,  text:'同气相和，协力可成，稳中见进。'};
-  if (SHENG[yongWx] === tiWx) return {label:'用生体', score:2,  text:'外来生我，贵人助力，事有可期。'};
-  if (SHENG[tiWx] === yongWx) return {label:'体生用', score:-1, text:'我出气力，为人做嫁，宜量力而行。'};
-  if (KE[tiWx] === yongWx)    return {label:'体克用', score:1,  text:'我强能制，费力可得，财事在握。'};
-  return {label:'用克体', score:-2, text:'外力相逼，受制于人，宜守不宜进。'};
-}
-function gradeOf(score){
-  if (score >= 3) return '大吉';
-  if (score >= 1.5) return '吉';
-  if (score >= 0) return '平';
-  if (score >= -1.5) return '耗';
-  return '凶';
-}
-
-/* ================= 一卦全解（给定地利之卦） ================= */
-function solve(base, diIdx){
-  const p = base.posNum || 0;                 // 位置数（经纬度而来）
-  const upNum = mod8(base.yB + base.month + base.day + base.renNum);
-  const loNum = mod8(base.yB + base.month + base.day + base.hB + (diIdx + 1) + p);
-  const dong  = mod6(base.yB + base.month + base.day + base.hB + base.renNum + (diIdx + 1) + p);
-
-  const ben = hexOf(upNum-1, loNum-1);
-  const hu  = mutual(ben);
-  const bian = changed(ben, dong);
-
-  const dongInLower = dong <= 3;                       // 动在下卦 → 下为用
-  const tiIdx   = dongInLower ? (upNum-1) : (loNum-1);
-  const yongIdx = dongInLower ? (loNum-1) : (upNum-1);
-  const bianYongIdx = dongInLower ? findTRI(bian.lines.slice(0,3)) : findTRI(bian.lines.slice(3,6));
-  const huYongIdx   = dongInLower ? findTRI(hu.lines.slice(0,3))   : findTRI(hu.lines.slice(3,6));
-
-  const tiWx = TRI[tiIdx].wx, yongWx = TRI[yongIdx].wx;
-  const rel  = relation(tiWx, yongWx);
-  const relB = relation(tiWx, TRI[bianYongIdx].wx);
-  const relH = relation(tiWx, TRI[huYongIdx].wx);
-
-  const score = rel.score + relB.score*0.5 + relH.score*0.5;
-
-  return { diIdx, upNum, loNum, dong, ben, hu, bian, tiIdx, yongIdx,
-           tiWx, yongWx, rel, relB, relH, score, grade: gradeOf(score) };
-}
-
-/* ================= 状态 ================= */
-const state = {
-  bearing: 0,        // 地利：所向方位 0..359
-  dialDeg: 0,        // 盘面旋转（设备罗盘时 = -heading）
-  screenDeg: 0,      // 指针当前屏幕角度
-  targetDeg: 0,      // 指针目标屏幕角度
-  compassOn: false,
-  heading: null,
-  pos: null,          // {lat,lng,acc,t}
-  geoId: null,        // watchPosition id
-  lastDiIdx: -1,
-  birth: localStorage.getItem('lp.birth') || '',
-  birthHour: localStorage.getItem('lp.birthHour') || '6',
-};
-
-/* ================= 主算 ================= */
-function compute(){
-  const now = new Date();
-  const yB = yearBranchNum(now);
-  const month = now.getMonth()+1, day = now.getDate();
-  const hB = hourBranchNum(now.getHours());
-  const gz = dayGanzhi(now);
-
-  // 人和数
-  let renNum = 8, renTxt = '未设生辰，取 8（坤·承载）';
-  if (state.birth){
-    const b = new Date(state.birth + 'T12:00:00');
-    const bh = parseInt(state.birthHour, 10);
-    const byB = yearBranchNum(b);
-    const s = byB + (b.getMonth()+1) + b.getDate() + bh;
-    renNum = mod8(s);
-    renTxt = `年支${byB}+月${b.getMonth()+1}+日${b.getDate()}+时${bh} = ${s} → 取 ${renNum}（${TRI[renNum-1].n}）`;
-  }
-
-  // 地利
-  const bearing = ((Math.round(state.bearing) % 360) + 360) % 360;
-  const diIdx = DIR_ORDER[Math.round(bearing/45) % 8];
-  const diTxt = `所向 ${bearing}° → ${TRI[diIdx].dir}·${TRI[diIdx].n}（数 ${diIdx+1}）`;
-
-  const tianTxt = `${gz.name}日 · ${BRANCH[hB-1]}时　年支${yB}+月${month}+日${day}+时${hB} = ${yB+month+day+hB}`;
-
-  // 位置数（经纬度 → 数，走动约十米就变）
-  let posNum = 0;
-  let posTxt = '未开定位（位数取 0）';
-  if (state.pos){
-    const {lat, lng, acc} = state.pos;
-    const q = Math.round(lat*10000) + Math.round(lng*10000);
-    posNum = (((q % 8) + 8) % 8) || 8;          // 兼容负数经纬（南/西半球）
-    posTxt = `${lat.toFixed(5)}, ${lng.toFixed(5)}　±${Math.round(acc)}m → 位数 ${posNum}`;
-  }
-
-  const base = { yB, month, day, hB, renNum, posNum };
-  const cur = solve(base, diIdx);
-
-  // 八方吉凶：地利换成每一方，看各自成什么卦
-  const dirs = DIR_ORDER.map((idx, k) => {
-    const s = solve(base, idx);
-    return { bearing: k*45, idx, grade: s.grade, score: s.score,
-             hex: s.ben.name, ti: TRI[s.tiIdx].n, tiWx: s.tiWx };
-  });
-  // 最吉之方
-  let best = dirs[0];
-  for (const d of dirs) if (d.score > best.score) best = d;
-
-  return {...cur, now, gz, hB, yB, month, day, renNum, renTxt, diIdx, diTxt,
-          tianTxt, dirs, best, bearing, posNum, posTxt};
-}
-
-/* ================= DOM 渲染 ================= */
-function hexHTML(lines, dong){
-  let s = '<div class="hex">';
-  for (let i=5;i>=0;i--){
-    const cls = (dong && dong === i+1) ? 'ln dong' : 'ln';
-    s += `<div class="${cls}">` + (lines[i] ? '<i class="bar"></i>' : '<i class="bar"></i><i class="bar"></i>') + '</div>';
-  }
-  return s + '</div>';
-}
-function render(r){
-  document.getElementById('tTian').textContent = r.tianTxt;
-  document.getElementById('tDi').textContent = r.diTxt;
-  document.getElementById('tPos').textContent = r.posTxt;
-  document.getElementById('tRen').textContent = r.renTxt;
-
-  const hh = String(r.now.getHours()).padStart(2,'0');
-  const mm = String(r.now.getMinutes()).padStart(2,'0');
-  document.getElementById('clock').textContent = `${hh}:${mm} · ${BRANCH[r.hB-1]}时`;
-
-  // 八方吉凶
-  document.getElementById('dirs').innerHTML = r.dirs.map(d => {
-    const c = GRADE_COLOR[d.grade];
-    const isBest = d.bearing === r.best.bearing;
-    return `<div class="di ${isBest?'best':''}">
-      <span class="dot" style="background:${c};box-shadow:0 0 6px ${c}55"></span>
-      <span class="d">${TRI[d.idx].dir}</span>
-      <span class="h">${d.hex}卦</span>
-      <span class="g" style="color:${c}">${d.grade}</span>
-    </div>`;
-  }).join('');
-  document.getElementById('bestLbl').textContent =
-    `最吉：${TRI[r.best.idx].dir} · ${r.best.hex}卦 · ${r.best.grade}`;
-
-  // 本卦
-  document.getElementById('benHex').innerHTML = hexHTML(r.ben.lines, r.dong);
-  document.getElementById('benName').innerHTML =
-    `<b>${r.ben.name}</b>　上${TRI[r.upNum-1].n} 下${TRI[r.loNum-1].n}`;
-  document.getElementById('benPhrase').textContent = r.ben.phrase;
-  document.getElementById('benMeta').textContent = `动爻：${['初','二','三','四','五','上'][r.dong-1]}爻`;
-
-  document.getElementById('biandong').innerHTML = `
-    <div class="box"><div class="t">互卦</div><div class="n">${r.hu.name}</div><div class="p">${r.hu.phrase}</div></div>
-    <div class="box"><div class="t">变卦</div><div class="n">${r.bian.name}</div><div class="p">${r.bian.phrase}</div></div>`;
-
-  document.getElementById('tiyongMeta').textContent =
-    `体：${TRI[r.tiIdx].n}${r.tiWx}　用：${TRI[r.yongIdx].n}${r.yongWx}`;
-  const g = r.grade, gc = GRADE_COLOR[g];
-  document.getElementById('verdict').innerHTML = `
-    <span class="tag ${g==='大吉'||g==='吉'?'daji':(g==='凶'?'xiong':'')}">${g}</span>${r.rel.text}
-    <p>体${r.tiWx} · 用${r.yongWx}　→　互卦：${r.relH.label}（过程）　变卦：${r.relB.label}（结局）</p>
-    <p>本卦《${r.ben.name}》：${r.ben.phrase}<br>变卦《${r.bian.name}》：${r.bian.phrase}</p>
-    <p style="color:${gc}">此刻所向（${r.diTxt.split(' → ')[0].replace('所向 ','')}）得 ${g}；最吉在 ${TRI[r.best.idx].dir}。</p>`;
-
-  updateCanvas(r);
-}
-
-/* ================= 画罗盘 ================= */
-const cv = document.getElementById('cv');
-const ctx = cv.getContext('2d');
-const dpr = Math.min(window.devicePixelRatio || 1, 2);
-let SIZE = 360;
-
-function resize(){
-  const box = cv.parentElement;
-  SIZE = Math.min(box.clientWidth, 420);
-  cv.style.width = SIZE + 'px';
-  cv.style.height = SIZE + 'px';
-  cv.width = SIZE * dpr;
-  cv.height = SIZE * dpr;
-}
-function pt(cx, cy, deg, r){
-  return [cx + r * Math.sin(deg * RAD), cy - r * Math.cos(deg * RAD)];
-}
-function drawRing(r){
-  const W = SIZE, cx = W/2, cy = W/2, R = W/2 - 6;
-  const rot = state.dialDeg;
-  ctx.setTransform(dpr,0,0,dpr,0,0);
-  ctx.clearRect(0,0,W,W);
-
-  // 底
-  const bg = ctx.createRadialGradient(cx, cy, R*0.1, cx, cy, R);
-  bg.addColorStop(0, '#1d1915');
-  bg.addColorStop(0.78, '#171410');
-  bg.addColorStop(1, '#100e0c');
-  ctx.fillStyle = bg;
-  ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI*2); ctx.fill();
-
-  // 八方吉凶色弧
-  r.dirs.forEach(d => {
-    const a0 = (d.bearing - 22.5 + rot) * RAD - Math.PI/2;
-    const a1 = (d.bearing + 22.5 + rot) * RAD - Math.PI/2;
-    ctx.beginPath();
-    ctx.arc(cx, cy, R*0.905, a0, a1);
-    ctx.arc(cx, cy, R*0.845, a1, a0, true);
-    ctx.closePath();
-    const c = GRADE_COLOR[d.grade];
-    ctx.fillStyle = c + '55';
-    ctx.fill();
-    ctx.strokeStyle = c + '99'; ctx.lineWidth = 0.8; ctx.stroke();
-  });
-
-  // 圈
-  ctx.strokeStyle = '#4a3f2b'; ctx.lineWidth = 1;
-  [0.985, 0.955, 0.845, 0.62, 0.30].forEach(k => {
-    ctx.beginPath(); ctx.arc(cx, cy, R*k, 0, Math.PI*2); ctx.stroke();
-  });
-
-  // 刻度
-  for (let d=0; d<360; d+=5){
-    const long = d % 45 === 0;
-    const [x1,y1] = pt(cx,cy,d + rot, R*(long?0.945:0.972));
-    const [x2,y2] = pt(cx,cy,d + rot, R*0.952);
-    ctx.strokeStyle = long ? '#8b7639' : '#3a3125';
-    ctx.lineWidth = long ? 1.1 : 0.6;
-    ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
-  }
-
-  // 方位 / 方位卦符 / 该方所成之卦
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  TRI.forEach((t, i) => {
-    const a = t.deg + rot;
-    const d = r.dirs.find(x => x.idx === i);
-    const [nx, ny] = pt(cx,cy,a, R*0.775);
-    ctx.fillStyle = d ? GRADE_COLOR[d.grade] : '#9a8d72';
-    ctx.font = '11px "Songti SC","SimSun",serif';
-    ctx.fillText(t.dir, nx, ny);
-    const [gx, gy] = pt(cx,cy,a, R*0.48);
-    ctx.fillStyle = '#c9a227';
-    ctx.font = '23px "Segoe UI Symbol","Apple Symbols","Noto Sans Symbols",serif';
-    ctx.fillText(t.sym, gx, gy);
-    const [tx, ty] = pt(cx,cy,a, R*0.366);
-    ctx.fillStyle = d ? GRADE_COLOR[d.grade] : '#7d6a2e';
-    ctx.font = '12px "Songti SC","SimSun",serif';
-    ctx.fillText(d ? d.hex : t.n, tx, ty);
-  });
-
-  // 最吉方：外圈金弧 + 小标
-  {
-    const a = r.best.bearing + rot;
-    const a0 = (a - 22.5) * RAD - Math.PI/2, a1 = (a + 22.5) * RAD - Math.PI/2;
-    ctx.beginPath();
-    ctx.arc(cx, cy, R*0.945, a0, a1);
-    ctx.strokeStyle = 'rgba(242,207,94,.85)'; ctx.lineWidth = 2.4; ctx.stroke();
-  }
-
-  // 地利标记（你所向 / 手机朝向）
-  {
-    const a = r.bearing + rot;
-    const [x,y] = pt(cx,cy,a, R*0.845);
-    ctx.fillStyle = '#5fa8a0';
-    ctx.beginPath(); ctx.arc(x,y,3.6,0,Math.PI*2); ctx.fill();
-    const [lx,ly] = pt(cx,cy,a, R*0.72);
-    ctx.fillStyle = 'rgba(95,168,160,.85)'; ctx.font = '9px "Songti SC",serif';
-    ctx.fillText('你', lx, ly);
-  }
-
-  // 体卦标记（金菱）
-  {
-    const [x,y] = pt(cx,cy, TRI[r.tiIdx].deg + rot, R*0.62);
-    ctx.save(); ctx.translate(x,y); ctx.rotate(45*RAD);
-    ctx.strokeStyle = '#c9a227'; ctx.lineWidth = 1.2;
-    ctx.strokeRect(-3.5,-3.5,7,7); ctx.restore();
-  }
-
-  // 指针（指向最吉方）
-  {
-    const ang = state.screenDeg;
-    const tip = pt(cx,cy,ang, R*0.62);
-    const tail = pt(cx,cy,ang+180, R*0.24);
-    const [bx1,by1] = pt(cx,cy,ang+90, R*0.032);
-    const [bx2,by2] = pt(cx,cy,ang-90, R*0.032);
-
-    ctx.beginPath(); ctx.moveTo(cx,cy); ctx.lineTo(tail[0],tail[1]);
-    ctx.strokeStyle = 'rgba(201,162,39,.7)'; ctx.lineWidth = 2.4; ctx.stroke();
-
-    ctx.beginPath();
-    ctx.moveTo(tip[0],tip[1]); ctx.lineTo(bx1,by1); ctx.lineTo(bx2,by2); ctx.closePath();
-    const ng = ctx.createLinearGradient(cx,cy,tip[0],tip[1]);
-    ng.addColorStop(0,'#8e2b2b'); ng.addColorStop(1,'#e85f5f');
-    ctx.fillStyle = ng;
-    ctx.shadowColor = 'rgba(214,69,69,.55)'; ctx.shadowBlur = 12;
-    ctx.fill(); ctx.shadowBlur = 0;
-
-    ctx.beginPath(); ctx.arc(cx,cy,R*0.045,0,Math.PI*2);
-    ctx.fillStyle = '#c9a227'; ctx.fill();
-    ctx.beginPath(); ctx.arc(cx,cy,R*0.020,0,Math.PI*2);
-    ctx.fillStyle = '#12100e'; ctx.fill();
-  }
-}
-
-/* 指针缓动 */
-let raf = null;
-function updateCanvas(r){
-  state.targetDeg = ((r.best.bearing + state.dialDeg) % 360 + 360) % 360;
-  RUN = r;
-  if (!raf) raf = requestAnimationFrame(tick);
-}
-function tick(){
-  const diff = ((state.targetDeg - state.screenDeg + 540) % 360) - 180;
-  if (Math.abs(diff) < 0.4){
-    state.screenDeg = state.targetDeg;
-    raf = null;
-    if (RUN) drawRing(RUN);
-    return;
-  }
-  state.screenDeg = (state.screenDeg + diff * 0.2 + 360) % 360;
-  if (RUN) drawRing(RUN);
-  raf = requestAnimationFrame(tick);
-}
-
-/* ================= 交互 ================= */
-let RUN = null;
-function refresh(){
-  RUN = compute();
-  state.lastDiIdx = RUN.diIdx;
-  render(RUN);
-}
-
-let dragging = false;
-function pointerAngle(e){
-  const rect = cv.getBoundingClientRect();
-  const x = e.clientX - rect.left - rect.width/2;
-  const y = e.clientY - rect.top - rect.height/2;
-  let a = Math.atan2(x, -y) / RAD - state.dialDeg;
-  return (a + 720) % 360;
-}
-function setBearing(deg, fromCompass){
-  state.bearing = ((Math.round(deg) % 360) + 360) % 360;
-  document.getElementById('bearing').value = state.bearing;
-  document.getElementById('bearingLbl').textContent = state.bearing + '°';
-  refresh();
-}
-cv.addEventListener('pointerdown', e => {
-  if (state.compassOn) return;
-  dragging = true;
-  try { cv.setPointerCapture(e.pointerId); } catch(_){}
-  setBearing(pointerAngle(e));
-});
-cv.addEventListener('pointermove', e => { if (dragging && !state.compassOn) setBearing(pointerAngle(e)); });
-cv.addEventListener('pointerup',   () => { dragging = false; });
-cv.addEventListener('pointercancel', () => { dragging = false; });
-cv.addEventListener('touchstart', e => { if (!state.compassOn) e.preventDefault(); }, {passive:false});
-
-document.getElementById('bearing').addEventListener('input', e => {
-  if (state.compassOn) return;
-  setBearing(+e.target.value);
-});
-
-// 生辰
-const bh = document.getElementById('birthHour');
-for (let i=1;i<=12;i++){
-  const o = document.createElement('option');
-  o.value = i; o.textContent = BRANCH[i-1] + '时';
-  bh.appendChild(o);
-}
-bh.value = state.birthHour;
-const inpB = document.getElementById('birth');
-inpB.value = state.birth;
-function updateBirthLbl(){
-  document.getElementById('birthLbl').textContent = state.birth
-    ? (state.birth + ' ' + BRANCH[state.birthHour-1] + '时')
-    : '未设（人和取 8·坤）';
-}
-updateBirthLbl();
-inpB.addEventListener('change', e => {
-  state.birth = e.target.value;
-  localStorage.setItem('lp.birth', state.birth);
-  updateBirthLbl(); refresh();
-});
-bh.addEventListener('change', e => {
-  state.birthHour = e.target.value;
-  localStorage.setItem('lp.birthHour', state.birthHour);
-  updateBirthLbl(); refresh();
-});
-
-document.getElementById('btnNow').addEventListener('click', refresh);
-
-/* 实时定位 */
-const btnGeo = document.getElementById('btnGeo');
-function geoErrText(e){
-  return {1:'没给定位权限', 2:'取不到位置（室内/GPS未开）', 3:'定位超时'}[e.code] || e.message;
-}
-function startGeo(silent){
-  if (!navigator.geolocation){
-    if (!silent) alert('这个浏览器不支持定位');
-    return;
-  }
-  if (state.geoId != null){
-    navigator.geolocation.clearWatch(state.geoId);
-    state.geoId = null;
-    btnGeo.classList.remove('on'); btnGeo.textContent = '开定位';
-    return;
-  }
-  state.geoId = navigator.geolocation.watchPosition(p => {
-    state.pos = { lat: p.coords.latitude, lng: p.coords.longitude,
-                  acc: p.coords.accuracy, t: Date.now() };
-    btnGeo.classList.add('on'); btnGeo.textContent = '关定位';
-    refresh();
-  }, e => {
-    if (state.pos == null) document.getElementById('tPos').textContent = '定位失败：' + geoErrText(e);
-    if (!silent) alert('定位失败：' + geoErrText(e));
-  }, { enableHighAccuracy: true, maximumAge: 3000, timeout: 20000 });
-  btnGeo.classList.add('on'); btnGeo.textContent = '关定位';
-  document.getElementById('tPos').textContent = '定位中…';
-}
-btnGeo.addEventListener('click', () => startGeo(false));
-
-/* 设备罗盘 */
-function applyHeading(h){
-  const bearing = ((Math.round(h) % 360) + 360) % 360;
-  state.heading = h;
-  state.bearing = bearing;
-  state.dialDeg = -bearing;                    // 盘面反向转，让北指真北
-  document.getElementById('bearingLbl').textContent = bearing + '°';
-  document.getElementById('bearing').value = bearing;
-
-  const newDiIdx = DIR_ORDER[Math.round(bearing/45) % 8];
-  if (!RUN || newDiIdx !== state.lastDiIdx){
-    refresh();                                  // 所向之卦变了 → 整卦重排
-  } else {
-    // 只转盘不换卦：不重建 DOM，轻量重画
-    RUN.bearing = bearing;
-    RUN.diTxt = `所向 ${bearing}° → ${TRI[newDiIdx].dir}·${TRI[newDiIdx].n}（数 ${newDiIdx+1}）`;
-    document.getElementById('tDi').textContent = RUN.diTxt;
-    state.targetDeg = ((RUN.best.bearing + state.dialDeg) % 360 + 360) % 360;
-    state.screenDeg = state.targetDeg;          // 真罗盘跟手，不缓动
-    drawRing(RUN);
-  }
-}
-let pendingHeading = null, hRaf = false;
-function onOrient(ev){
-  let h = ev.webkitCompassHeading;
-  if ((h == null || isNaN(h)) && ev.absolute !== false && ev.alpha != null) h = 360 - ev.alpha;
-  if (h == null || isNaN(h)) return;
-  pendingHeading = h;
-  if (hRaf) return;
-  hRaf = true;
-  requestAnimationFrame(() => { hRaf = false; applyHeading(pendingHeading); });
-}
-document.getElementById('btnCompass').addEventListener('click', async () => {
-  const btn = document.getElementById('btnCompass');
-  if (state.compassOn){                        // 关掉，回到手动
-    window.removeEventListener('deviceorientation', onOrient, true);
-    window.removeEventListener('deviceorientationabsolute', onOrient, true);
-    state.compassOn = false; state.dialDeg = 0;
-    btn.classList.remove('on'); btn.textContent = '开设备罗盘';
-    document.getElementById('hint').innerHTML = '拖动改方位 · 红针指最吉方<br>外环色弧：亮金吉 / 暗灰平 / 红褐凶 · 卦名是该方所成之卦';
-    refresh();
-    return;
-  }
-  try {
-    if (typeof DeviceOrientationEvent === 'undefined'){
-      alert('这个浏览器不支持方向传感器，用拖动吧。'); return;
-    }
-    if (typeof DeviceOrientationEvent.requestPermission === 'function'){
-      const p = await DeviceOrientationEvent.requestPermission();
-      if (p !== 'granted'){ alert('没给方向权限'); return; }
-    }
-    window.addEventListener('deviceorientationabsolute', onOrient, true);
-    window.addEventListener('deviceorientation', onOrient, true);
-    state.compassOn = true;
-    btn.classList.add('on'); btn.textContent = '关设备罗盘';
-    document.getElementById('hint').innerHTML = '举手机转方向 · 盘面反向转，红针指真吉方<br>指针乱跳就拿着晃个「8」字校准';
-    refresh();
-  } catch (err){
-    alert('用不了罗盘：' + err.message + '\n先用手动拖动。');
-  }
-});
-
-// 时间流逝：每 20 秒重算（时辰变了才真的变卦）
-setInterval(() => { if (!dragging) refresh(); }, 20000);
-window.addEventListener('resize', () => { resize(); if (RUN) drawRing(RUN); });
-window.addEventListener('orientationchange', () => setTimeout(() => { resize(); if (RUN) drawRing(RUN); }, 300));
-
-/* 启动 */
-resize();
-refresh();
-state.screenDeg = state.targetDeg;
-drawRing(RUN);
-startGeo(true);   // 自动试一把定位（不弹窗）
-</script>
+<script src="js/00-config.js"></script>
+<script src="js/01-levels.js"></script>
+<script src="js/10-state.js"></script>
+<script src="js/20-world.js"></script>
+<script src="js/21-car.js"></script>
+<script src="js/22-weapons.js"></script>
+<script src="js/30-step.js"></script>
+<script src="js/40-render.js"></script>
+<script src="js/41-draw-ground.js"></script>
+<script src="js/42-draw-obj.js"></script>
+<script src="js/43-ambient.js"></script>
+<script src="js/50-audio.js"></script>
+<script src="js/51-music.js"></script>
+<script src="js/60-ui.js"></script>
 </body>
 </html>
+
